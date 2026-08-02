@@ -1,5 +1,9 @@
 # Smart Queue Optimizer
 
+## 🌐 Live Demo
+
+🚀 [Open QueueSense AI](https://queuesense-ai-3xlz.onrender.com)
+
 ### Waiting Time Prediction and Queue Optimization Using Data Science + DSA
 
 ## Project Overview
