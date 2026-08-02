@@ -2,7 +2,7 @@
 
 ## 🌐 Live Demo
 
-🚀 [Open QueueSense AI](https://queuesense-ai-3xlz.onrender.com)
+🚀 [Open QueueSense AI](https://queuesense-ai-3x1z.onrender.com)
 
 ### Waiting Time Prediction and Queue Optimization Using Data Science + DSA
 
