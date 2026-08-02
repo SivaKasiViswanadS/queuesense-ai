@@ -1,0 +1,75 @@
+/* Color scheme */
+:root {
+  --primary: #2563eb;
+  --primary-light: #3b82f6;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --bg-light: #f8fafc;
+  --bg-card: #ffffff;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+}
+
+body {
+  background-color: var(--bg-light);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Navbar */
+.navbar { background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
+.navbar-brand { font-weight: 700; font-size: 1.3rem; }
+.nav-link { font-weight: 500; }
+
+/* Cards */
+.counter-card { border: none; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); transition: transform 0.2s; }
+.counter-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+/* Status badges */
+.status-fast { background: var(--success); color: white; }
+.status-moderate { background: var(--warning); color: white; }
+.status-busy { background: var(--danger); color: white; }
+
+/* Queue visualization */
+.queue-viz { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 0; font-family: monospace; font-size: 0.85rem; }
+.queue-customer { background: #e0e7ff; color: var(--primary); padding: 3px 8px; border-radius: 4px; border: 1px solid #c7d2fe; }
+.queue-customer.front { background: var(--primary); color: white; font-weight: bold; }
+.queue-arrow { color: var(--text-secondary); }
+.queue-service { background: var(--success); color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+
+/* Recommendation card */
+.recommendation-card { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 2px solid var(--success); border-radius: 12px; }
+
+/* Rush hour alert */
+.rush-hour-alert { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid var(--warning); border-radius: 8px; }
+
+/* Analytics summary cards */
+.stat-card { border-radius: 12px; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
+.stat-label { color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Chart containers */
+.chart-card { border-radius: 12px; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+/* Buttons */
+.btn-add { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 0.85rem; }
+.btn-add:hover { background: var(--primary-light); color: white; }
+.btn-serve { background: var(--success); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 0.85rem; }
+.btn-serve:hover { background: #15803d; color: white; }
+
+/* Empty queue state */
+.queue-empty { color: var(--text-secondary); font-style: italic; font-size: 0.85rem; }
+
+/* Utilities */
+.min-vh-25 { min-height: 80px; }
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .stat-value { font-size: 1.5rem; }
+  .counter-card { margin-bottom: 1rem; }
+}
