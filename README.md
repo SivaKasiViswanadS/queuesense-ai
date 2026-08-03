@@ -177,14 +177,6 @@ Then open http://127.0.0.1:5000 in your browser.
 - Customer priority levels
 - Mobile application
 
-## Interview Explanation
-
-> "The Smart Queue Optimizer predicts waiting times at multiple service counters using machine learning. Each counter is represented using a FIFO queue because customers are normally served in arrival order. After predicting waiting times for all counters, a Min Heap is used to efficiently identify the counter with the minimum waiting time."
-
-**Why not simply select the shortest queue?**
-
-> "The shortest queue may not always have the shortest waiting time because different counters can have different service speeds and customer service requirements. For example, a counter with 3 people but handling complex technical requests may have a longer wait than a counter with 5 people handling quick general inquiries. Therefore, the ML model considers multiple factors — queue length, average service time, time of day, service type — before the Min Heap selects the best counter based on predicted wait time, not just queue length."
-
 ## License
 
 This project is created for educational and portfolio purposes.
