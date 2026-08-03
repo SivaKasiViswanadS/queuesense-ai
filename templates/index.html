@@ -3,173 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Queue Optimizer - Dashboard</title>
-    <!-- Bootstrap 5.3.3 CSS -->
+    <meta name="description" content="Smart Queue Optimizer — Predict waiting times and find the best service counter using ML and DSA.">
+    <title>Smart Queue Optimizer</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <script src="/static/js/theme.js"></script>
 </head>
 <body>
-
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container">
-            <a class="navbar-brand" href="/">Smart Queue Optimizer</a>
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-speedometer2 me-2"></i>Smart Queue Optimizer
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link active" href="/">Dashboard</a>
+                        <a class="nav-link active" href="#dashboard"><i class="bi bi-house-door me-1"></i>Dashboard</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/analytics">Analytics</a>
+                        <a class="nav-link" href="#analytics"><i class="bi bi-graph-up me-1"></i>Analytics</a>
                     </li>
                 </ul>
+                <div class="d-flex align-items-center ms-lg-3 mt-2 mt-lg-0">
+                    <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme"></button>
+                </div>
             </div>
         </div>
     </nav>
 
-    <div class="container mb-5">
-        
-        <!-- Rush Hour Alert -->
-        <div id="rush-hour-alert" class="rush-hour-alert p-3 mb-4" style="display: none;">
-            <div class="d-flex align-items-center">
-                <h5 class="mb-0 text-warning me-3">⚠️ Rush Hour Alert!</h5>
-                <div>
-                    <strong>Period:</strong> <span id="rush-period"></span> |
-                    <strong>Suggestion:</strong> <span id="rush-suggestion"></span> |
-                    <strong>Est. Reduction:</strong> <span id="rush-reduction"></span>
+    <div class="container py-4">
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading queue data...</p>
+        </div>
+
+        <!-- Main Content (hidden until data loads) -->
+        <div id="main-content" style="display: none;">
+            <!-- Recommendation Banner -->
+            <div id="recommendation-banner" class="recommendation-banner mb-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-1">
+                            <i class="bi bi-trophy-fill me-2"></i>Recommended Counter:
+                            <span id="rec-counter" class="fw-bold">—</span>
+                        </h5>
+                        <p class="mb-0">
+                            Estimated Waiting Time: <strong><span id="rec-wait">—</span> minutes</strong>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                        <small class="text-muted">
+                            <i class="bi bi-diagram-3 me-1"></i>Powered by Min Heap
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rush Hour Alert -->
+            <div id="rush-hour-alert" class="alert alert-warning d-none mb-4" role="alert">
+                <div class="d-flex align-items-start">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    <div>
+                        <strong>Rush Hour Detected!</strong>
+                        <p id="rush-hour-message" class="mb-0 mt-1"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Controls -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button class="btn btn-outline-primary btn-sm" onclick="addRandomCustomer()" id="btn-random">
+                    <i class="bi bi-person-plus me-1"></i>Add Random Customer
+                </button>
+                <button class="btn btn-outline-danger btn-sm" onclick="resetSimulation()" id="btn-reset">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Simulation
+                </button>
+            </div>
+
+            <!-- Counter Cards -->
+            <div class="row g-4" id="counters-row">
+                <div class="col-md-4" id="counter-card-1"></div>
+                <div class="col-md-4" id="counter-card-2"></div>
+                <div class="col-md-4" id="counter-card-3"></div>
+            </div>
+
+            <!-- Heap State -->
+            <div class="card mt-4">
+                <div class="card-header bg-dark text-white">
+                    <i class="bi bi-diagram-3 me-2"></i>Min Heap State
+                    <small class="float-end text-light">Priority Queue — O(log n) insert, O(1) get min</small>
+                </div>
+                <div class="card-body">
+                    <div id="heap-state" class="d-flex flex-wrap gap-3 justify-content-center">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Section -->
+            <div id="analytics" class="mt-5 border-top pt-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="h4 mb-0"><i class="bi bi-graph-up me-2"></i>Analytics</h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="sync-indicator" class="badge bg-success sync-badge">
+                            <i class="bi bi-broadcast me-1"></i>Live
+                        </span>
+                        <small class="text-muted">Auto-refreshes every 5s</small>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md">
+                        <div class="card text-center summary-card">
+                            <div class="card-body py-3">
+                                <div class="text-muted small">Avg Wait Time</div>
+                                <div class="fs-4 fw-bold" id="stat-avg-wait">—</div>
+                                <div class="text-muted small">minutes</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card text-center summary-card">
+                            <div class="card-body py-3">
+                                <div class="text-muted small">Busiest Hour</div>
+                                <div class="fs-4 fw-bold" id="stat-busiest">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card text-center summary-card">
+                            <div class="card-body py-3">
+                                <div class="text-muted small">Fastest Counter</div>
+                                <div class="fs-4 fw-bold" id="stat-fastest">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card text-center summary-card">
+                            <div class="card-body py-3">
+                                <div class="text-muted small">Customers Added</div>
+                                <div class="fs-4 fw-bold" id="stat-total">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card text-center summary-card">
+                            <div class="card-body py-3">
+                                <div class="text-muted small">Current Best</div>
+                                <div class="fs-4 fw-bold" id="stat-best">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Counter Predictions (synced with dashboard) -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-speedometer me-1"></i>Live Counter Predictions
+                                <span class="badge bg-success float-end sync-badge-sm"><i class="bi bi-broadcast"></i> Synced</span>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-live-counters"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-people me-1"></i>Live Queue Sizes
+                                <span class="badge bg-success float-end sync-badge-sm"><i class="bi bi-broadcast"></i> Synced</span>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-live-queues"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historical Charts -->
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-clock me-1"></i>Hourly Waiting Time
+                                <small class="text-muted float-end">Historical Data</small>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-hourly"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-bar-chart me-1"></i>Counter Performance
+                                <small class="text-muted float-end">Historical Data</small>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-counter"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-people me-1"></i>Queue Length vs Waiting Time
+                                <small class="text-muted float-end">Historical Data</small>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-queue-wait"></canvas>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Simulation Controls & Total Served -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <button class="btn btn-primary me-2" onclick="addRandomCustomer()">Add Random Customer</button>
-                <button class="btn btn-outline-danger" onclick="resetSimulation()">Reset Simulation</button>
-            </div>
-            <div>
-                <span class="text-muted">Total Served:</span> <strong id="total-served" class="fs-5">0</strong>
-            </div>
+        <!-- Error Message -->
+        <div id="error-message" class="alert alert-danger d-none mt-4" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            <span id="error-text">Failed to connect to the server. Please ensure the Flask app is running.</span>
         </div>
+    </div>
 
-        <!-- Recommendation Card -->
-        <div id="recommendation" class="recommendation-card p-4 mb-4 text-center">
-            <h4 class="text-success mb-2">Recommended Counter</h4>
-            <div class="display-6 fw-bold text-success mb-2" id="rec-counter">-</div>
-            <div class="text-muted">Estimated Wait: <strong id="rec-wait">-</strong></div>
-        </div>
-
-        <!-- Counters Row -->
-        <div class="row g-4">
-            <!-- Counter 1 -->
-            <div class="col-md-4">
-                <div class="card counter-card p-3 h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0">Counter 1</h5>
-                        <span id="status-1" class="badge bg-secondary">Unknown</span>
-                    </div>
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">People Waiting:</span>
-                            <strong id="people-1">0</strong>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Avg Service Time:</span>
-                            <strong id="avg-time-1">0 min</strong>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-muted">Predicted Wait:</span>
-                            <strong id="predicted-wait-1">0 min</strong>
-                        </div>
-                    </div>
-                    <div class="queue-viz bg-light rounded p-2 mb-3 min-vh-25" id="queue-viz-1">
-                        <span class="queue-empty">Queue is empty</span>
-                    </div>
-                    <div class="d-flex justify-content-between mt-auto">
-                        <button class="btn btn-add" onclick="addCustomer(1)">+ Add</button>
-                        <button class="btn btn-serve" onclick="serveCustomer(1)">Serve ✓</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Counter 2 -->
-            <div class="col-md-4">
-                <div class="card counter-card p-3 h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0">Counter 2</h5>
-                        <span id="status-2" class="badge bg-secondary">Unknown</span>
-                    </div>
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">People Waiting:</span>
-                            <strong id="people-2">0</strong>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Avg Service Time:</span>
-                            <strong id="avg-time-2">0 min</strong>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-muted">Predicted Wait:</span>
-                            <strong id="predicted-wait-2">0 min</strong>
-                        </div>
-                    </div>
-                    <div class="queue-viz bg-light rounded p-2 mb-3 min-vh-25" id="queue-viz-2">
-                        <span class="queue-empty">Queue is empty</span>
-                    </div>
-                    <div class="d-flex justify-content-between mt-auto">
-                        <button class="btn btn-add" onclick="addCustomer(2)">+ Add</button>
-                        <button class="btn btn-serve" onclick="serveCustomer(2)">Serve ✓</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Counter 3 -->
-            <div class="col-md-4">
-                <div class="card counter-card p-3 h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0">Counter 3</h5>
-                        <span id="status-3" class="badge bg-secondary">Unknown</span>
-                    </div>
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">People Waiting:</span>
-                            <strong id="people-3">0</strong>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Avg Service Time:</span>
-                            <strong id="avg-time-3">0 min</strong>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-muted">Predicted Wait:</span>
-                            <strong id="predicted-wait-3">0 min</strong>
-                        </div>
-                    </div>
-                    <div class="queue-viz bg-light rounded p-2 mb-3 min-vh-25" id="queue-viz-3">
-                        <span class="queue-empty">Queue is empty</span>
-                    </div>
-                    <div class="d-flex justify-content-between mt-auto">
-                        <button class="btn btn-add" onclick="addCustomer(3)">+ Add</button>
-                        <button class="btn btn-serve" onclick="serveCustomer(3)">Serve ✓</button>
-                    </div>
-                </div>
+    <!-- Toast for notifications -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="toast" class="toast align-items-center text-bg-success border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
             </div>
         </div>
     </div>
 
+    <footer class="text-center text-muted py-3 mt-4 border-top">
+        <small>Smart Queue Optimizer &mdash; Data Science + DSA Project</small>
+    </footer>
 
-
-    <!-- Toast Container -->
-    <div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;"></div>
-
-    <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Chart.js 4.x CDN (Included just in case though primarily for analytics) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <!-- Dashboard Logic -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/analytics.js"></script>
 </body>
 </html>

@@ -1,144 +1,93 @@
+"""
+queue_manager.py
+FIFO Queue implementation for service counters.
+
+Each service counter maintains its own queue of Customer objects.
+Customers are added to the rear (enqueue) and served from the front (dequeue).
+
+Time Complexity:
+    enqueue  → O(1)
+    dequeue  → O(1)
+    peek     → O(1)
+    size     → O(1)
+"""
+
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, List
-from collections import deque
-import random
-import string
+
 
 @dataclass
 class Customer:
+    """Represents a customer waiting in a service queue."""
     customer_id: str
     arrival_time: datetime
-    service_type: str  # 'general', 'billing', 'technical'
-    estimated_service_time: float  # in minutes
+    service_type: str
+    estimated_service_time: float  # minutes
+
 
 class ServiceQueue:
-    """FIFO Queue implementation for a service counter."""
+    """
+    FIFO queue for a single service counter.
+
+    Uses collections.deque internally for O(1) enqueue/dequeue.
+    """
+
     def __init__(self, counter_id: int):
         self.counter_id = counter_id
-        self._queue = deque()  # Use deque for O(1) enqueue/dequeue
-        self._total_service_time = 0.0
-        self._customers_served = 0
-    
+        self._queue: deque[Customer] = deque()
+        self._customer_counter = 0  # running ID generator
+
     def enqueue(self, customer: Customer) -> None:
-        """Add customer to rear of queue. O(1)"""
+        """Add a customer to the rear of the queue — O(1)."""
         self._queue.append(customer)
-    
-    def dequeue(self) -> Optional[Customer]:
-        """Remove and return customer from front. O(1)"""
-        if not self._queue:
-            return None
-        customer = self._queue.popleft()
-        self._total_service_time += customer.estimated_service_time
-        self._customers_served += 1
-        return customer
-    
-    def peek(self) -> Optional[Customer]:
-        """View front customer without removing. O(1)"""
-        return self._queue[0] if self._queue else None
-    
+
+    def dequeue(self) -> Customer:
+        """Remove and return the customer at the front — O(1).
+
+        Raises IndexError if the queue is empty.
+        """
+        if self.is_empty():
+            raise IndexError(f"Counter {self.counter_id} queue is empty")
+        return self._queue.popleft()
+
+    def peek(self) -> Customer:
+        """Return the front customer without removing — O(1).
+
+        Raises IndexError if the queue is empty.
+        """
+        if self.is_empty():
+            raise IndexError(f"Counter {self.counter_id} queue is empty")
+        return self._queue[0]
+
     def queue_size(self) -> int:
-        """Return number of customers in queue. O(1)"""
+        """Return the number of customers currently waiting — O(1)."""
         return len(self._queue)
-    
-    def get_customers(self) -> List[Customer]:
-        """Return list of all customers in queue order."""
+
+    def is_empty(self) -> bool:
+        return len(self._queue) == 0
+
+    def get_all_customers(self) -> list[Customer]:
+        """Return a list of all customers in queue order (front → rear)."""
         return list(self._queue)
-    
-    def get_avg_service_time(self) -> float:
-        """Calculate average service time from queue + history."""
-        # Consider both customers in queue and served customers
-        total = sum(c.estimated_service_time for c in self._queue) + self._total_service_time
-        count = len(self._queue) + self._customers_served
-        return round(total / count, 1) if count > 0 else 2.0  # default 2.0 min
-    
-    def reset(self) -> None:
+
+    def next_customer_id(self) -> str:
+        """Generate the next sequential customer ID for this counter."""
+        self._customer_counter += 1
+        return f"C{self.counter_id}{self._customer_counter:02d}"
+
+    def avg_service_time(self) -> float:
+        """Calculate the average estimated service time of queued customers."""
+        if self.is_empty():
+            return 0.0
+        total = sum(c.estimated_service_time for c in self._queue)
+        return round(total / self.queue_size(), 2)
+
+    def clear(self) -> None:
+        """Remove all customers from the queue."""
         self._queue.clear()
-        self._total_service_time = 0.0
-        self._customers_served = 0
+        self._customer_counter = 0
 
-
-class QueueManager:
-    """Manages multiple service counter queues."""
-    
-    SERVICE_TYPES = ['general', 'billing', 'technical']
-    SERVICE_TIME_RANGES = {
-        'general': (1.0, 3.0),
-        'billing': (2.0, 4.0),
-        'technical': (3.0, 5.0)
-    }
-    
-    def __init__(self, num_counters: int = 3):
-        self.counters = {}
-        for i in range(1, num_counters + 1):
-            self.counters[i] = ServiceQueue(counter_id=i)
-        self._customer_count = 0
-        self._total_customers_served = 0
-    
-    def _generate_customer_id(self, counter_id: int) -> str:
-        self._customer_count += 1
-        return f"C{counter_id}{self._customer_count:02d}"
-    
-    def add_customer(self, counter_id: int, service_type: str = None) -> Customer:
-        if counter_id not in self.counters:
-            raise ValueError(f"Invalid counter_id: {counter_id}")
-        if service_type is None:
-            service_type = random.choice(self.SERVICE_TYPES)
-        if service_type not in self.SERVICE_TYPES:
-            raise ValueError(f"Invalid service_type: {service_type}")
-        
-        min_t, max_t = self.SERVICE_TIME_RANGES[service_type]
-        est_time = round(random.uniform(min_t, max_t), 1)
-        
-        customer = Customer(
-            customer_id=self._generate_customer_id(counter_id),
-            arrival_time=datetime.now(),
-            service_type=service_type,
-            estimated_service_time=est_time
-        )
-        self.counters[counter_id].enqueue(customer)
-        return customer
-    
-    def serve_customer(self, counter_id: int) -> Optional[Customer]:
-        if counter_id not in self.counters:
-            raise ValueError(f"Invalid counter_id: {counter_id}")
-        customer = self.counters[counter_id].dequeue()
-        if customer:
-            self._total_customers_served += 1
-        return customer
-    
-    def add_random_customer(self) -> tuple:
-        """Add a random customer to a random counter. Returns (counter_id, customer)."""
-        counter_id = random.randint(1, len(self.counters))
-        customer = self.add_customer(counter_id)
-        return counter_id, customer
-    
-    def get_counter_info(self, counter_id: int) -> dict:
-        if counter_id not in self.counters:
-            raise ValueError(f"Invalid counter_id: {counter_id}")
-        queue = self.counters[counter_id]
-        return {
-            'counter_id': counter_id,
-            'people_waiting': queue.queue_size(),
-            'avg_service_time': queue.get_avg_service_time(),
-            'customers': [
-                {
-                    'customer_id': c.customer_id,
-                    'service_type': c.service_type,
-                    'estimated_service_time': c.estimated_service_time,
-                    'arrival_time': c.arrival_time.isoformat()
-                } for c in queue.get_customers()
-            ]
-        }
-    
-    def get_all_counters_info(self) -> list:
-        return [self.get_counter_info(cid) for cid in sorted(self.counters.keys())]
-    
-    def get_total_customers_served(self) -> int:
-        return self._total_customers_served
-    
-    def reset(self) -> None:
-        for queue in self.counters.values():
-            queue.reset()
-        self._customer_count = 0
-        self._total_customers_served = 0
+    def __repr__(self) -> str:
+        ids = [c.customer_id for c in self._queue]
+        return f"ServiceQueue(counter={self.counter_id}, customers={ids})"

@@ -1,75 +1,420 @@
-/* Color scheme */
+/* ─── Smart Queue Optimizer — Custom Styles ─── */
+/* Light / Dark theme via CSS custom properties */
+
+/* ─── Light Mode (Default) ─── */
 :root {
-  --primary: #2563eb;
-  --primary-light: #3b82f6;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --bg-light: #f8fafc;
-  --bg-card: #ffffff;
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --border: #e2e8f0;
+    --color-fast: #198754;
+    --color-moderate: #ffc107;
+    --color-busy: #dc3545;
+    --color-primary: #0d6efd;
+
+    --bg: #f8f9fa;
+    --bg-card: #ffffff;
+    --bg-card-header: #ffffff;
+    --bg-navbar: #212529;
+    --bg-input: #ffffff;
+    --bg-queue-node: #e9ecef;
+    --bg-heap: #ffffff;
+    --bg-heap-best: #d1e7dd;
+
+    --border-card: #dee2e6;
+    --border-stat: #f0f0f0;
+    --border-queue-node: #adb5bd;
+
+    --text: #212529;
+    --text-muted: #6c757d;
+    --text-heading: #212529;
+    --text-badge-moderate: #212529;
+
+    --shadow-card: rgba(0, 0, 0, 0.08);
+    --shadow-rec: rgba(13, 110, 253, 0.25);
+    --shadow-recommended: rgba(13, 110, 253, 0.15);
+
+    --rec-gradient-start: #0d6efd;
+    --rec-gradient-end: #0b5ed7;
+
+    --chart-grid: rgba(0, 0, 0, 0.1);
+    --chart-text: #666;
+
+    --transition-speed: 0.3s;
 }
 
+/* ─── AMOLED Dark Mode ─── */
+[data-theme="dark"] {
+    --bg: #000000;
+    --bg-card: #0a0a0a;
+    --bg-card-header: #0f0f0f;
+    --bg-navbar: #000000;
+    --bg-input: #111111;
+    --bg-queue-node: #1a1a1a;
+    --bg-heap: #0a0a0a;
+    --bg-heap-best: #0a2e1a;
+
+    --border-card: #1a1a1a;
+    --border-stat: #1a1a1a;
+    --border-queue-node: #333333;
+
+    --text: #e0e0e0;
+    --text-muted: #777777;
+    --text-heading: #f0f0f0;
+    --text-badge-moderate: #000000;
+
+    --shadow-card: rgba(255, 255, 255, 0.03);
+    --shadow-rec: rgba(13, 110, 253, 0.3);
+    --shadow-recommended: rgba(13, 110, 253, 0.25);
+
+    --rec-gradient-start: #0b5ed7;
+    --rec-gradient-end: #084298;
+
+    --chart-grid: rgba(255, 255, 255, 0.08);
+    --chart-text: #999;
+
+    --color-fast: #20c997;
+    --color-moderate: #ffd43b;
+    --color-busy: #ff6b6b;
+}
+
+/* ─── Base ─── */
 body {
-  background-color: var(--bg-light);
-  color: var(--text-primary);
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    transition: background-color var(--transition-speed), color var(--transition-speed);
 }
 
-/* Navbar */
-.navbar { background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
-.navbar-brand { font-weight: 700; font-size: 1.3rem; }
-.nav-link { font-weight: 500; }
+/* ─── Navbar ─── */
+[data-theme="dark"] .navbar {
+    background-color: var(--bg-navbar) !important;
+    border-bottom: 1px solid #1a1a1a;
+}
 
-/* Cards */
-.counter-card { border: none; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); transition: transform 0.2s; }
-.counter-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+/* ─── Theme Toggle Button ─── */
+.theme-toggle {
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 0.375rem;
+    padding: 0.25rem 0.6rem;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
 
-/* Status badges */
-.status-fast { background: var(--success); color: white; }
-.status-moderate { background: var(--warning); color: white; }
-.status-busy { background: var(--danger); color: white; }
+.theme-toggle:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+    color: #fff;
+}
 
-/* Queue visualization */
-.queue-viz { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 0; font-family: monospace; font-size: 0.85rem; }
-.queue-customer { background: #e0e7ff; color: var(--primary); padding: 3px 8px; border-radius: 4px; border: 1px solid #c7d2fe; }
-.queue-customer.front { background: var(--primary); color: white; font-weight: bold; }
-.queue-arrow { color: var(--text-secondary); }
-.queue-service { background: var(--success); color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+/* ─── Cards ─── */
+.card {
+    background-color: var(--bg-card);
+    border-color: var(--border-card);
+    color: var(--text);
+    transition: background-color var(--transition-speed), border-color var(--transition-speed);
+}
 
-/* Recommendation card */
-.recommendation-card { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 2px solid var(--success); border-radius: 12px; }
+.card-header {
+    background-color: var(--bg-card-header) !important;
+    color: var(--text) !important;
+    border-bottom-color: var(--border-card);
+}
 
-/* Rush hour alert */
-.rush-hour-alert { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid var(--warning); border-radius: 8px; }
+[data-theme="dark"] .card-header.bg-dark {
+    background-color: #0f0f0f !important;
+    border-bottom: 1px solid #1a1a1a;
+}
 
-/* Analytics summary cards */
-.stat-card { border-radius: 12px; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-.stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
-.stat-label { color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+[data-theme="dark"] .card-header .text-light {
+    color: var(--text-muted) !important;
+}
 
-/* Chart containers */
-.chart-card { border-radius: 12px; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+/* ─── Recommendation Banner ─── */
+.recommendation-banner {
+    background: linear-gradient(135deg, var(--rec-gradient-start) 0%, var(--rec-gradient-end) 100%);
+    color: #fff;
+    border-radius: 0.5rem;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 2px 8px var(--shadow-rec);
+    transition: background var(--transition-speed), box-shadow var(--transition-speed);
+}
 
-/* Buttons */
-.btn-add { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 0.85rem; }
-.btn-add:hover { background: var(--primary-light); color: white; }
-.btn-serve { background: var(--success); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 0.85rem; }
-.btn-serve:hover { background: #15803d; color: white; }
+.recommendation-banner .text-muted {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
 
-/* Empty queue state */
-.queue-empty { color: var(--text-secondary); font-style: italic; font-size: 0.85rem; }
+/* ─── Counter Cards ─── */
+.counter-card {
+    border: 2px solid var(--border-card);
+    border-radius: 0.5rem;
+    transition: border-color var(--transition-speed), box-shadow var(--transition-speed),
+                background-color var(--transition-speed);
+}
 
-/* Utilities */
-.min-vh-25 { min-height: 80px; }
+.counter-card .card-header {
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
-/* Responsive tweaks */
-@media (max-width: 768px) {
-  .stat-value { font-size: 1.5rem; }
-  .counter-card { margin-bottom: 1rem; }
+.counter-card.recommended {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--shadow-recommended);
+}
+
+[data-theme="dark"] .counter-card .card-header.bg-white {
+    background-color: var(--bg-card-header) !important;
+    color: var(--text) !important;
+}
+
+/* ─── Status Badges ─── */
+.badge-fast {
+    background-color: var(--color-fast);
+    color: #fff;
+}
+
+.badge-moderate {
+    background-color: var(--color-moderate);
+    color: var(--text-badge-moderate);
+}
+
+.badge-busy {
+    background-color: var(--color-busy);
+    color: #fff;
+}
+
+/* ─── Queue Visualization ─── */
+.queue-viz {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    margin: 0.75rem 0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+}
+
+.queue-node {
+    background: var(--bg-queue-node);
+    border: 1px solid var(--border-queue-node);
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.45rem;
+    white-space: nowrap;
+    color: var(--text);
+    transition: background-color var(--transition-speed), border-color var(--transition-speed);
+}
+
+.queue-node.front {
+    background: var(--color-primary);
+    color: #fff;
+    border-color: var(--color-primary);
+    font-weight: 700;
+}
+
+.queue-arrow {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+}
+
+.queue-service {
+    background: var(--color-fast);
+    color: #fff;
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.45rem;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.queue-empty {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+/* ─── Stat Rows ─── */
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border-stat);
+    font-size: 0.9rem;
+}
+
+.stat-row:last-child {
+    border-bottom: none;
+}
+
+.stat-label {
+    color: var(--text-muted);
+}
+
+.stat-value {
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* ─── Heap State ─── */
+.heap-node {
+    text-align: center;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    border: 2px solid var(--border-card);
+    background: var(--bg-heap);
+    color: var(--text);
+    min-width: 110px;
+    transition: border-color var(--transition-speed), background-color var(--transition-speed);
+}
+
+.heap-node.best {
+    border-color: var(--color-fast);
+    background: var(--bg-heap-best);
+}
+
+.heap-node .heap-wait {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.heap-node .heap-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* ─── Summary Cards (Analytics) ─── */
+.summary-card {
+    border: 1px solid var(--border-card);
+    border-radius: 0.5rem;
+    transition: box-shadow 0.2s, background-color var(--transition-speed);
+}
+
+.summary-card:hover {
+    box-shadow: 0 2px 8px var(--shadow-card);
+}
+
+.summary-card .text-muted {
+    color: var(--text-muted) !important;
+}
+
+.summary-card .fw-bold {
+    color: var(--text-heading);
+}
+
+/* ─── Counter Action Buttons ─── */
+.counter-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.counter-actions .btn {
+    flex: 1;
+    font-size: 0.8rem;
+}
+
+[data-theme="dark"] .btn-outline-success {
+    color: var(--color-fast);
+    border-color: var(--color-fast);
+}
+
+[data-theme="dark"] .btn-outline-success:hover {
+    background-color: var(--color-fast);
+    color: #000;
+}
+
+[data-theme="dark"] .btn-outline-secondary {
+    color: #aaa;
+    border-color: #444;
+}
+
+[data-theme="dark"] .btn-outline-secondary:hover {
+    background-color: #333;
+    color: #fff;
+    border-color: #555;
+}
+
+[data-theme="dark"] .btn-outline-primary {
+    color: #6ea8fe;
+    border-color: #6ea8fe;
+}
+
+[data-theme="dark"] .btn-outline-primary:hover {
+    background-color: #0d6efd;
+    color: #fff;
+}
+
+[data-theme="dark"] .btn-outline-danger {
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+[data-theme="dark"] .btn-outline-danger:hover {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+/* ─── Rush Hour Alert ─── */
+#rush-hour-alert {
+    border-left: 4px solid #ffc107;
+}
+
+[data-theme="dark"] .alert-warning {
+    background-color: #1a1500;
+    border-color: #332b00;
+    color: #ffd43b;
+}
+
+/* ─── Footer ─── */
+[data-theme="dark"] .border-top {
+    border-color: #1a1a1a !important;
+}
+
+[data-theme="dark"] .text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* ─── Sync Badge (Analytics Live Indicator) ─── */
+.sync-badge {
+    font-size: 0.75rem;
+    animation: pulse-sync 2s ease-in-out infinite;
+}
+
+.sync-badge-sm {
+    font-size: 0.65rem;
+    animation: pulse-sync 2s ease-in-out infinite;
+}
+
+@keyframes pulse-sync {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* ─── Toast in Dark Mode ─── */
+[data-theme="dark"] .toast {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── Spinner ─── */
+[data-theme="dark"] .spinner-border.text-primary {
+    color: #6ea8fe !important;
+}
+
+/* ─── Error Alert ─── */
+[data-theme="dark"] .alert-danger {
+    background-color: #1a0000;
+    border-color: #330000;
+    color: #ff6b6b;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 767.98px) {
+    .recommendation-banner {
+        text-align: center;
+    }
+    .heap-node {
+        min-width: 90px;
+        padding: 0.4rem 0.6rem;
+    }
 }

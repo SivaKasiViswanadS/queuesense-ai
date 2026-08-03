@@ -2,35 +2,34 @@
 __pycache__/
 *.py[cod]
 *$py.class
-*.egg-info/
-dist/
-build/
+*.so
 
 # Virtual environment
 venv/
 env/
 .venv/
 
-# Model artifacts
-model/*.pkl
-
-# Database
-database/*.db
-
-# Data (generated)
-data/*.csv
-
-# Jupyter
-.ipynb_checkpoints/
-
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
-# OS
+# Model artifacts (regeneratable)
+model/*.pkl
+
+# Database (regeneratable)
+database/*.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# OS files
 .DS_Store
 Thumbs.db
-cloudflared
-tunnel.log
+
+# Distribution
+dist/
+build/
+*.egg-info/

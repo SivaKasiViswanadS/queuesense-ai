@@ -1,189 +1,262 @@
-// dashboard.js - Smart Queue Optimizer Dashboard
+/**
+ * dashboard.js
+ * Handles fetching queue data, rendering counter cards, queue visualizations,
+ * and managing Add/Serve/Random/Reset interactions.
+ * Auto-refreshes every 10 seconds so all data stays in sync.
+ */
 
-const API_BASE = '';
-let autoRefreshInterval = null;
+const API = {
+    queues: "/api/queues",
+    addCustomer: "/api/customer/add",
+    serveCustomer: "/api/customer/serve",
+    addRandom: "/api/customer/random",
+    reset: "/api/reset",
+};
 
-// --- API Functions ---
+let isDashboardFirstLoad = true;
+
+// ─── Fetch & Render ───
 
 async function fetchQueues() {
     try {
-        const res = await fetch(`${API_BASE}/api/queues`);
+        const res = await fetch(API.queues);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        updateDashboard(data);
+        renderDashboard(data);
+        showMainContent();
+        isDashboardFirstLoad = false;
     } catch (err) {
-        console.error('Failed to fetch queues:', err);
+        console.error("Failed to fetch queue data:", err);
+        showError();
     }
 }
 
+function showMainContent() {
+    const spinner = document.getElementById("loading-spinner");
+    const main = document.getElementById("main-content");
+    const error = document.getElementById("error-message");
+    if (spinner) spinner.style.display = "none";
+    if (main) main.style.display = "block";
+    if (error) error.classList.add("d-none");
+}
+
+function showError() {
+    const spinner = document.getElementById("loading-spinner");
+    const error = document.getElementById("error-message");
+    if (spinner) spinner.style.display = "none";
+    if (error) error.classList.remove("d-none");
+}
+
+function renderDashboard(data) {
+    renderCounters(data.counters, data.recommendation.counter_id);
+    renderRecommendation(data.recommendation);
+    renderHeapState(data.heap_state);
+    renderRushHour(data.rush_hour);
+}
+
+// ─── Counter Cards ───
+
+function renderCounters(counters, recommendedId) {
+    counters.forEach((c) => {
+        const container = document.getElementById(`counter-card-${c.counter_id}`);
+        if (!container) return;
+
+        const isRec = c.counter_id === recommendedId;
+        const badgeClass =
+            c.status === "Fast"
+                ? "badge-fast"
+                : c.status === "Moderate"
+                ? "badge-moderate"
+                : "badge-busy";
+
+        container.innerHTML = `
+            <div class="card counter-card ${isRec ? "recommended" : ""}">
+                <div class="card-header bg-white">
+                    <span>
+                        <i class="bi bi-shop me-1"></i>Counter ${c.counter_id}
+                        ${isRec ? '<i class="bi bi-star-fill text-warning ms-1" title="Recommended"></i>' : ""}
+                    </span>
+                    <span class="badge ${badgeClass}">${c.status}</span>
+                </div>
+                <div class="card-body">
+                    <div class="stat-row">
+                        <span class="stat-label">People Waiting</span>
+                        <span class="stat-value">${c.people_waiting}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Avg Service Time</span>
+                        <span class="stat-value">${c.avg_service_time} min</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Predicted Wait</span>
+                        <span class="stat-value">${c.predicted_wait} min</span>
+                    </div>
+
+                    <!-- Queue Visualization -->
+                    <div class="queue-viz" id="queue-viz-${c.counter_id}">
+                        ${renderQueueViz(c.customers)}
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="counter-actions">
+                        <button class="btn btn-sm btn-outline-success"
+                                onclick="addCustomer(${c.counter_id})"
+                                id="btn-add-${c.counter_id}">
+                            <i class="bi bi-person-plus"></i> Add
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                onclick="serveCustomer(${c.counter_id})"
+                                id="btn-serve-${c.counter_id}"
+                                ${c.people_waiting === 0 ? "disabled" : ""}>
+                            <i class="bi bi-check-circle"></i> Serve
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function renderQueueViz(customers) {
+    if (!customers || customers.length === 0) {
+        return '<span class="queue-empty">Queue empty</span>';
+    }
+
+    let html = "";
+    customers.forEach((c, i) => {
+        const isFront = i === 0;
+        html += `<span class="queue-node ${isFront ? "front" : ""}" title="${c.service_type} — ${c.estimated_service_time} min">${c.customer_id}</span>`;
+        if (i < customers.length - 1) {
+            html += '<span class="queue-arrow">→</span>';
+        }
+    });
+    html += '<span class="queue-arrow">→</span><span class="queue-service">SERVICE</span>';
+    return html;
+}
+
+// ─── Recommendation ───
+
+function renderRecommendation(rec) {
+    document.getElementById("rec-counter").textContent = `Counter ${rec.counter_id}`;
+    document.getElementById("rec-wait").textContent = rec.predicted_wait;
+}
+
+// ─── Heap State ───
+
+function renderHeapState(heapEntries) {
+    const container = document.getElementById("heap-state");
+    if (!container || !heapEntries) return;
+
+    container.innerHTML = heapEntries
+        .map(
+            (entry, i) => `
+        <div class="heap-node ${i === 0 ? "best" : ""}">
+            <div class="heap-wait">${entry[0]} min</div>
+            <div class="heap-label">Counter ${entry[1]}</div>
+        </div>
+    `
+        )
+        .join('<span class="text-muted mx-1">≤</span>');
+}
+
+// ─── Rush Hour ───
+
+function renderRushHour(rush) {
+    const alert = document.getElementById("rush-hour-alert");
+    const msg = document.getElementById("rush-hour-message");
+    if (!rush || !rush.is_rush_hour) {
+        alert.classList.add("d-none");
+        return;
+    }
+    alert.classList.remove("d-none");
+
+    let text = `Current estimated average wait: ${rush.current_avg_wait || "—"} minutes.`;
+    if (rush.suggestion) {
+        text += `<br><strong>Suggestion:</strong> ${rush.suggestion}`;
+        if (rush.suggested_avg_wait) {
+            text += ` (historical avg: ${rush.suggested_avg_wait} min)`;
+        }
+    }
+    msg.innerHTML = text;
+}
+
+// ─── Actions ───
+
 async function addCustomer(counterId) {
     try {
-        const res = await fetch(`${API_BASE}/api/customer/add`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({counter_id: counterId})
+        const res = await fetch(API.addCustomer, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ counter_id: counterId }),
         });
         const data = await res.json();
-        if (data.success) {
-            updateDashboard(data.state);
-            showToast(`Customer ${data.customer.customer_id} added to Counter ${counterId}`);
-        } else {
-            showToast(data.error, 'danger');
+        if (data.error) {
+            showToast(data.error, "danger");
+            return;
         }
+        renderDashboard(data);
+        showToast(data.message);
     } catch (err) {
-        console.error('Failed to add customer:', err);
+        console.error(err);
     }
 }
 
 async function serveCustomer(counterId) {
     try {
-        const res = await fetch(`${API_BASE}/api/customer/serve`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({counter_id: counterId})
+        const res = await fetch(API.serveCustomer, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ counter_id: counterId }),
         });
         const data = await res.json();
-        if (data.success) {
-            updateDashboard(data.state);
-            showToast(`Customer ${data.customer.customer_id} served at Counter ${counterId}`, 'success');
-        } else {
-            showToast(data.error, 'warning');
+        if (data.error) {
+            showToast(data.error, "danger");
+            return;
         }
+        renderDashboard(data);
+        showToast(data.message);
     } catch (err) {
-        console.error('Failed to serve customer:', err);
+        console.error(err);
     }
 }
 
 async function addRandomCustomer() {
     try {
-        const res = await fetch(`${API_BASE}/api/customer/random`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'}
-        });
+        const res = await fetch(API.addRandom, { method: "POST" });
         const data = await res.json();
-        if (data.success) {
-            updateDashboard(data.state);
-            showToast(`Random customer ${data.customer.customer_id} added to Counter ${data.counter_id}`);
-        }
+        renderDashboard(data);
+        showToast(data.message);
     } catch (err) {
-        console.error('Failed to add random customer:', err);
+        console.error(err);
     }
 }
 
 async function resetSimulation() {
-    if (!confirm('Reset all queues?')) return;
     try {
-        const res = await fetch(`${API_BASE}/api/reset`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'}
-        });
+        const res = await fetch(API.reset, { method: "POST" });
         const data = await res.json();
-        if (data.success) {
-            updateDashboard(data.state);
-            showToast('Simulation reset', 'info');
-        }
+        renderDashboard(data);
+        showToast(data.message, "warning");
     } catch (err) {
-        console.error('Failed to reset:', err);
+        console.error(err);
     }
 }
 
-// --- UI Update Functions ---
+// ─── Toast ───
 
-function updateDashboard(data) {
-    if (!data) return;
-    
-    // Update counter cards
-    data.counters.forEach(counter => {
-        updateCounterCard(counter);
-    });
-    
-    // Update recommendation
-    updateRecommendation(data.recommendation);
-    
-    // Update rush hour alert
-    updateRushHour(data.rush_hour);
-    
-    // Update total served
-    const servedEl = document.getElementById('total-served');
-    if (servedEl) servedEl.textContent = data.total_served || 0;
+function showToast(message, type = "success") {
+    const toast = document.getElementById("toast");
+    const body = document.getElementById("toast-body");
+    body.textContent = message;
+    toast.className = `toast align-items-center text-bg-${type} border-0`;
+    const bsToast = new bootstrap.Toast(toast, { delay: 2500 });
+    bsToast.show();
 }
 
-function updateCounterCard(counter) {
-    const id = counter.counter_id;
-    
-    // People waiting
-    const peopleEl = document.getElementById(`people-${id}`);
-    if (peopleEl) peopleEl.textContent = counter.people_waiting;
-    
-    // Avg service time
-    const avgEl = document.getElementById(`avg-time-${id}`);
-    if (avgEl) avgEl.textContent = `${counter.avg_service_time} min`;
-    
-    // Predicted wait
-    const waitEl = document.getElementById(`predicted-wait-${id}`);
-    if (waitEl) waitEl.textContent = `${counter.predicted_wait} min`;
-    
-    // Status badge
-    const statusEl = document.getElementById(`status-${id}`);
-    if (statusEl) {
-        statusEl.textContent = counter.status.label;
-        statusEl.className = `badge status-${counter.status.label.toLowerCase()}`;
-    }
-    
-    // Queue visualization
-    const queueVizEl = document.getElementById(`queue-viz-${id}`);
-    if (queueVizEl) {
-        if (counter.customers.length === 0) {
-            queueVizEl.innerHTML = '<span class="queue-empty">Queue is empty</span>';
-        } else {
-            let html = '';
-            counter.customers.forEach((c, idx) => {
-                const frontClass = idx === 0 ? ' front' : '';
-                html += `<span class="queue-customer${frontClass}">${c.customer_id}</span>`;
-                html += '<span class="queue-arrow">→</span>';
-            });
-            html += '<span class="queue-service">SERVICE</span>';
-            queueVizEl.innerHTML = html;
-        }
-    }
-}
+// ─── Init ───
 
-function updateRecommendation(rec) {
-    const recEl = document.getElementById('recommendation');
-    if (!recEl || !rec) return;
-    
-    document.getElementById('rec-counter').textContent = `Counter ${rec.counter_id}`;
-    document.getElementById('rec-wait').textContent = `${rec.predicted_wait} minutes`;
-}
-
-function updateRushHour(rushInfo) {
-    const alertEl = document.getElementById('rush-hour-alert');
-    if (!alertEl) return;
-    
-    if (rushInfo && rushInfo.is_rush_hour) {
-        alertEl.style.display = 'block';
-        document.getElementById('rush-period').textContent = rushInfo.rush_period || 'Rush Hour';
-        document.getElementById('rush-suggestion').textContent = rushInfo.suggestion || '';
-        document.getElementById('rush-reduction').textContent = rushInfo.estimated_reduction || '';
-    } else {
-        alertEl.style.display = 'none';
-    }
-}
-
-function showToast(message, type = 'primary') {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const toast = document.createElement('div');
-    toast.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
-    toast.style.cssText = 'margin-bottom: 0.5rem; padding: 0.5rem 1rem; font-size: 0.85rem;';
-    toast.innerHTML = `${message}<button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>`;
-    container.appendChild(toast);
-    setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3000);
-}
-
-// --- Init ---
-
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
     fetchQueues();
-    // Auto-refresh every 10 seconds
-    autoRefreshInterval = setInterval(fetchQueues, 10000);
+    // Auto-refresh every 10 seconds to keep dashboard synced
+    setInterval(fetchQueues, 10000);
 });

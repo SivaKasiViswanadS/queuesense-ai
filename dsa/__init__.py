@@ -1,2 +1,1 @@
-from .queue_manager import Customer, ServiceQueue, QueueManager
-from .priority_queue import CounterHeap
+"""DSA modules for the Smart Queue Optimizer."""
