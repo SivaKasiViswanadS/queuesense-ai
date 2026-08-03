@@ -36,7 +36,11 @@ MODEL_PATH = os.path.join(BASE_DIR, "model", "waiting_model.pkl")
 PREPROCESSOR_PATH = os.path.join(BASE_DIR, "model", "preprocessor.pkl")
 DATA_PATH = os.path.join(BASE_DIR, "data", "queue_data.csv")
 DB_DIR = os.path.join(BASE_DIR, "database")
-DB_PATH = os.path.join(DB_DIR, "queue.db")
+if os.environ.get("VERCEL") == "1":
+    DB_PATH = "/tmp/queue.db"
+else:
+    DB_PATH = os.path.join(DB_DIR, "queue.db")
+
 
 SERVICE_TYPES = ["general", "billing", "inquiry", "complaint"]
 NUM_COUNTERS = 3

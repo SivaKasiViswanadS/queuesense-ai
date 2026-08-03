@@ -16,8 +16,8 @@ env/
 *.swo
 *~
 
-# Model artifacts (regeneratable)
-model/*.pkl
+# Model artifacts
+# (Allowed for Vercel deployment)
 
 # Database (regeneratable)
 database/*.db
